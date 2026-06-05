@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Study Tool — 後台監控</title>
+    <meta name="description" content="Study Tool 後台監控儀表板 — 切片可視化、RAG 追蹤、GPU 監控">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/admin.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head>
+<body>
+    <!-- 頂部導航列 -->
+    <header id="top-bar">
+        <div class="logo">
+            <span class="logo-icon">📊</span>
+            <h1>Study Tool 後台監控</h1>
+        </div>
+        <div class="status-indicators">
+            <span id="ollama-status" class="status-dot offline">● Ollama</span>
+            <span id="gpu-status" class="status-dot offline">● GPU</span>
+        </div>
+    </header>
+
+    <!-- 側邊標籤導航 -->
+    <nav id="side-tabs">
+        <button class="tab-btn active" data-panel="chunks">📄 切片檢視</button>
+        <button class="tab-btn" data-panel="rag">🔍 RAG 追蹤</button>
+        <button class="tab-btn" data-panel="system">🖥️ 系統監控</button>
+        <button class="tab-btn" data-panel="logs">📋 日誌</button>
+        <button class="tab-btn" data-panel="models">🤖 模型狀態</button>
+    </nav>
+
+    <!-- 主要內容區域 -->
+    <main id="main-area">
+        <!-- 面板 1：切片檢視 -->
+        <section id="panel-chunks" class="panel active">
+            <div class="panel-header">
+                <h2>切片可視化</h2>
+                <div class="panel-controls">
+                    <select id="chunk-notebook-select"><option value="">選擇筆記本...</option></select>
+                    <input type="text" id="chunk-search" placeholder="搜尋切片內容...">
+                    <div class="filter-btns">
+                        <button class="filter-btn active" data-filter="all">全部</button>
+                        <button class="filter-btn" data-filter="text">純文字</button>
+                        <button class="filter-btn" data-filter="table">表格</button>
+                        <button class="filter-btn" data-filter="image">含圖片</button>
+                    </div>
+                </div>
+            </div>
+            <div class="chunk-stats">
+                <div class="stat-card"><span class="stat-value" id="total-chunks">0</span><span class="stat-label">總切片數</span></div>
+                <div class="stat-card"><span class="stat-value" id="text-chunks">0</span><span class="stat-label">純文字</span></div>
+                <div class="stat-card"><span class="stat-value" id="table-chunks">0</span><span class="stat-label">表格</span></div>
+                <div class="stat-card"><span class="stat-value" id="image-chunks">0</span><span class="stat-label">含圖片</span></div>
+                <div class="stat-card"><span class="stat-value" id="avg-chars">0</span><span class="stat-label">平均字元</span></div>
+            </div>
+            <div id="chunks-container" class="chunks-grid">
+                <div class="empty-state">請選擇一個筆記本以檢視切片資料</div>
+            </div>
+        </section>
+
+        <!-- 面板 2：RAG 追蹤 -->
+        <section id="panel-rag" class="panel">
+            <div class="panel-header"><h2>RAG 檢索追蹤</h2></div>
+            <div class="rag-controls">
+                <select id="rag-notebook-select"><option value="">選擇筆記本...</option></select>
+                <select id="rag-model-select">
+                    <option value="gemini-embedding-2">Gemini Embedding 2</option>
+                    <option value="jinaai/jina-clip-v2">Jina CLIP v2</option>
+                </select>
+                <div class="topk-control">
+                    <label for="rag-topk">Top-K</label>
+                    <input type="number" id="rag-topk" value="5" min="1" max="20">
+                </div>
+            </div>
+            <div class="rag-query-area">
+                <textarea id="rag-query" placeholder="輸入查詢文字以模擬 RAG 搜尋..." rows="3"></textarea>
+                <button id="btn-rag-search" class="btn-primary">🔍 搜尋</button>
+            </div>
+            <div id="rag-results" class="rag-results">
+                <div class="empty-state">輸入查詢文字並點擊搜尋以開始 RAG 模擬</div>
+            </div>
+        </section>
+
+        <!-- 面板 3：系統監控 -->
+        <section id="panel-system" class="panel">
+            <div class="panel-header">
+                <h2>系統資源監控</h2>
+                <span id="gpu-name" class="gpu-name-badge"></span>
+            </div>
+            <div class="system-grid">
+                <div class="sys-card">
+                    <h3>GPU 使用率</h3>
+                    <div class="chart-container"><canvas id="chart-gpu-util"></canvas></div>
+                    <div class="sys-value" id="gpu-util-value">—%</div>
+                </div>
+                <div class="sys-card">
+                    <h3>VRAM 佔用</h3>
+                    <div class="chart-container"><canvas id="chart-vram"></canvas></div>
+                    <div class="sys-value" id="vram-value">— / — MB</div>
+                </div>
+                <div class="sys-card">
+                    <h3>GPU 溫度 / 功耗</h3>
+                    <div class="temp-power-display">
+                        <div class="big-metric"><span id="gpu-temp">—</span><span class="unit">°C</span></div>
+                        <div class="big-metric"><span id="gpu-power">—</span><span class="unit">W</span></div>
+                    </div>
+                </div>
+                <div class="sys-card">
+                    <h3>CPU / 記憶體</h3>
+                    <div class="cpu-ram-bars">
+                        <div class="bar-group">
+                            <label>CPU</label>
+                            <div class="progress-bar"><div class="progress-fill" id="cpu-bar"></div></div>
+                            <span id="cpu-value">—%</span>
+                        </div>
+                        <div class="bar-group">
+                            <label>RAM</label>
+                            <div class="progress-bar"><div class="progress-fill" id="ram-bar"></div></div>
+                            <span id="ram-value">— / — GB</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 面板 4：日誌 -->
+        <section id="panel-logs" class="panel">
+            <div class="panel-header">
+                <h2>日誌監控</h2>
+                <div class="panel-controls">
+                    <select id="log-notebook-select"><option value="">選擇筆記本...</option></select>
+                    <div class="filter-btns">
+                        <button class="filter-btn active" data-level="all">全部</button>
+                        <button class="filter-btn" data-level="INFO">INFO</button>
+                        <button class="filter-btn" data-level="SUCCESS">SUCCESS</button>
+                        <button class="filter-btn" data-level="ERROR">ERROR</button>
+                        <button class="filter-btn" data-level="CHAT">CHAT</button>
+                    </div>
+                </div>
+            </div>
+            <div id="log-container" class="log-container">
+                <div class="empty-state">選擇筆記本以檢視日誌</div>
+            </div>
+        </section>
+
+        <!-- 面板 5：模型狀態 -->
+        <section id="panel-models" class="panel">
+            <div class="panel-header"><h2>模型狀態</h2></div>
+            <div class="models-grid">
+                <div class="model-section">
+                    <h3>🟢 Ollama 已載入模型（使用中）</h3>
+                    <div id="loaded-models" class="model-cards"><div class="empty-state">載入中...</div></div>
+                </div>
+                <div class="model-section">
+                    <h3>📦 Ollama 已安裝模型</h3>
+                    <div id="installed-models" class="model-cards"><div class="empty-state">載入中...</div></div>
+                </div>
+                <div class="model-section">
+                    <h3>📊 模型使用統計</h3>
+                    <div id="model-stats-container"><div class="empty-state">載入中...</div></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="/static/admin.js"></script>
+</body>
+</html>

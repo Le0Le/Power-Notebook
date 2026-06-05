@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="PNB — 智能論文閱讀助手">
+  <title>PNB — 智能論文閱讀助手</title>
+  <link rel="icon" type="image/png" href="/static/favicon.png">
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+  <!-- Marked.js (Markdown Parser) -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <!-- KaTeX (LaTeX Math Rendering) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex/dist/contrib/auto-render.min.js"></script>
+
+  <!-- App Styles & Scripts -->
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+<div id="app">
+
+  <!-- 側邊欄展開按鈕 (懸浮，預設隱藏) -->
+  <button id="btn-sidebar-expand" title="展開側邊欄" style="display: none;">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </button>
+
+  <!-- ===== 左側邊欄 ===== -->
+  <aside id="sidebar">
+    <div id="sidebar-header">
+      <div style="display: flex; align-items: center; gap: 8px; flex: 1;">
+        <img id="sidebar-logo" src="/static/logo.png" alt="PNB Logo">
+        <span id="sidebar-title">PNB</span>
+      </div>
+      <button id="btn-sidebar-toggle" title="收折側邊欄" style="background: transparent; color: var(--text-color); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 4px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+    </div>
+
+    <button id="btn-new">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      新增筆記本
+    </button>
+
+    <nav id="sidebar-nav">
+      <a href="#" data-page="warehouse" class="nav-item active" id="nav-warehouse">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        倉庫
+      </a>
+      <a href="#" data-page="models" class="nav-item" id="nav-models">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        模型
+      </a>
+    </nav>
+  </aside>
+
+  <!-- ===== 主內容區 ===== -->
+  <main id="main-content">
+
+    <!-- 頁面：倉庫（預設顯示） -->
+    <section id="page-warehouse" class="page active">
+      <div class="page-header">
+        <h1>倉庫</h1>
+        <p class="page-subtitle">管理您的所有筆記本</p>
+      </div>
+      <div id="notebook-list">
+        <!-- 動態填充筆記本卡片 -->
+      </div>
+      <div id="notebook-empty" style="display:none">
+        <div class="empty-state">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#dadce0" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <p>尚無筆記本</p>
+          <span>點擊左側「新增筆記本」按鈕開始</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 頁面：模型 -->
+    <section id="page-models" class="page">
+      <div class="page-header" style="margin-bottom: 2rem;">
+        <h1>模型管理與統計</h1>
+        <p class="page-subtitle" style="color: var(--text-muted);">設定 API 金鑰與檢視模型使用量</p>
+      </div>
+      
+      <div class="settings-card" style="max-width: 600px; padding: 2rem; background: var(--bg-card); border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 2rem;">
+        <h2 style="margin-top: 0; margin-bottom: 1rem; font-size: 1.2rem;">Gemini API 金鑰</h2>
+        <form id="form-settings">
+          <input type="password" id="input-gemini-key" placeholder="輸入您的 Gemini API Key" style="width: 100%; padding: 0.75rem; margin-bottom: 1rem; border: 1px solid var(--border-color); border-radius: 4px;">
+          <p class="settings-hint" style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.5rem;">此金鑰會儲存在伺服器端 (.env)。設定後才能正常使用 Gemini 系列模型（如 gemini-3.5-flash 或 gemini-embedding-2）。</p>
+          <div style="display: flex; gap: 1rem; align-items: center;">
+            <button type="submit" id="btn-save-settings" style="background: var(--primary); color: white; border: none; padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer;">儲存設定</button>
+            <button type="button" id="btn-delete-settings" style="background: transparent; color: var(--red, #ea4335); border: 1px solid var(--red, #ea4335); padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer;">刪除 API</button>
+            <span id="settings-status" style="color: var(--green, #0f9d58); display: none; font-weight: 500;">已儲存！</span>
+          </div>
+        </form>
+      </div>
+
+      <div class="settings-card" style="max-width: 600px; padding: 2rem; background: var(--bg-card); border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 2rem;">
+        <h2 style="margin-top: 0; margin-bottom: 1rem; font-size: 1.2rem;">Mistral AI API 金鑰</h2>
+        <form id="form-settings-mistral">
+          <input type="password" id="input-mistral-key" placeholder="輸入您的 Mistral API Key (或 ministral)" style="width: 100%; padding: 0.75rem; margin-bottom: 1rem; border: 1px solid var(--border-color); border-radius: 4px;">
+          <p class="settings-hint" style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.5rem;">此金鑰會儲存在伺服器端 (.env)。設定後才能正常使用 Mistral AI 系列模型（如 mistral-large-latest 或 pixtral-12b-latest）。</p>
+          <div style="display: flex; gap: 1rem; align-items: center;">
+            <button type="submit" id="btn-save-settings-mistral" style="background: var(--primary); color: white; border: none; padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer;">儲存設定</button>
+            <button type="button" id="btn-delete-settings-mistral" style="background: transparent; color: var(--red, #ea4335); border: 1px solid var(--red, #ea4335); padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer;">刪除 API</button>
+            <span id="settings-status-mistral" style="color: var(--green, #0f9d58); display: none; font-weight: 500;">已儲存！</span>
+          </div>
+        </form>
+      </div>
+
+
+      <div id="embedding-stats" class="stats-section">
+        <h2>Embedding 模型使用量</h2>
+        <div class="stats-cards"></div>
+      </div>
+      <div id="llm-stats" class="stats-section" style="margin-top: 2rem;">
+        <h2>LLM 模型使用量</h2>
+        <div class="stats-cards"></div>
+      </div>
+    </section>
+
+    <!-- 頁面：筆記本詳情 -->
+    <section id="page-notebook" class="page">
+      <div class="notebook-topbar">
+        <button id="btn-back" title="返回倉庫">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          返回
+        </button>
+        <h1 id="notebook-title"></h1>
+      </div>
+
+      <div id="notebook-tabs">
+        <button data-tab="original" class="tab-btn active">原文</button>
+        <button data-tab="summary" class="tab-btn">摘要</button>
+        <button data-tab="parsed" class="tab-btn">解析結果</button>
+        <button data-tab="details" class="tab-btn">詳情</button>
+      </div>
+      
+      <div id="notebook-body">
+        <div id="notebook-content">
+          <div id="tab-original" class="tab-panel active">
+            <!-- PDF iframe(s) -->
+          </div>
+          <div id="tab-summary" class="tab-panel">
+            <!-- 摘要 markdown 內容 -->
+          </div>
+          <div id="tab-parsed" class="tab-panel">
+            <!-- 解析出的文字與圖片分塊 -->
+          </div>
+          <div id="tab-details" class="tab-panel">
+            <!-- 詳情表格 -->
+          </div>
+        </div>
+
+        <!-- 拖曳比例分割線 -->
+        <div id="resizer-bar" title="拖曳調整寬度"></div>
+
+        <aside id="chat-panel">
+          <div id="chat-header">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            AI 對話
+          </div>
+          <div id="chat-messages">
+            <!-- 聊天氣泡 -->
+          </div>
+          <div id="chat-input-area">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; width: 100%; gap: 10px;">
+              <select id="chat-model-select" style="margin-bottom: 0; flex: 1; min-width: 0; height: 32px; padding: 4px 8px; font-size: 0.85rem;">
+                <option value="gemini-3.5-flash">Gemini 3.5 Flash</option>
+                <option value="qwen3.6">Qwen 3.6（本地）</option>
+              </select>
+              <div id="chat-rerank-wrapper" style="display: inline-flex; align-items: center; font-size: 0.8rem; gap: 4px; color: var(--text-muted); cursor: pointer; user-select: none; white-space: nowrap;">
+                <input type="checkbox" id="chat-rerank-checkbox" checked style="cursor: pointer; width: auto; margin: 0; padding: 0;">
+                <label for="chat-rerank-checkbox" style="cursor: pointer;">啟用 Reranker</label>
+              </div>
+            </div>
+            <div id="chat-input-row">
+              <textarea id="chat-input" placeholder="輸入問題..." rows="1"></textarea>
+              <button id="btn-send" title="傳送訊息">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== Modal：新增筆記本 ===== -->
+  <div id="modal-overlay">
+    <div id="modal-new">
+      <div id="modal-header">
+        <h2>新增筆記本</h2>
+        <button id="btn-modal-close" title="關閉">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="form-new" autocomplete="off">
+        <div class="form-group">
+          <label for="input-title">標題</label>
+          <input type="text" id="input-title" placeholder="輸入筆記本名稱" required>
+        </div>
+        <div class="form-group">
+          <label for="input-files">上傳文件（PDF）</label>
+          <div id="file-drop-zone">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#9aa0a6" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <p>拖曳檔案到此處，或 <span class="file-browse">瀏覽</span></p>
+            <span class="file-hint">支援 PDF 格式，可多選</span>
+          </div>
+          <input type="file" id="input-files" accept=".pdf" multiple required hidden>
+          <div id="file-list"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="select-embedding">Embedding 模型</label>
+            <select id="select-embedding">
+              <option value="gemini-embedding-2">Gemini Embedding 2</option>
+              <option value="jinaai/jina-clip-v2">Jina CLIP v2 (本地)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="select-llm">LLM 模型</label>
+            <select id="select-llm">
+              <option value="gemini-3.5-flash">Gemini 3.5 Flash</option>
+              <option value="qwen3.6">Qwen 3.6（本地）</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" id="btn-submit">
+          <span id="btn-submit-text">完成</span>
+          <span id="btn-submit-spinner" class="spinner" style="display:none"></span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
